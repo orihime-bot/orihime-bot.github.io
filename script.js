@@ -1,16 +1,8 @@
-const commands = [
-  { name: "/menu", category: "General", desc: "Muestra el menú principal de comandos disponibles." },
-  { name: "/ayuda", category: "General", desc: "Explica cómo usar los comandos y el prefijo del bot." },
-  { name: "/ping", category: "Utilidad", desc: "Comprueba el tiempo de respuesta del bot." },
-  { name: "/sticker", category: "Multimedia", desc: "Convierte una imagen o video corto en sticker." },
-  { name: "/reglas", category: "Grupos", desc: "Muestra las normas configuradas en el grupo." },
-  { name: "/info", category: "General", desc: "Muestra información básica de Orihime Inoue Bot." }
-];
-
 const searchInput = document.getElementById("searchInput");
 const categoryFilters = document.getElementById("categoryFilters");
 const commandsGrid = document.getElementById("commandsGrid");
 
+let commands = [];
 let activeCategory = "Todos";
 
 function getCategories() {
@@ -53,6 +45,7 @@ function renderCommands() {
   }
 
   filtered.forEach((cmd) => {
+    const firstCommand = cmd.name.split("/")[0].trim();
     const card = document.createElement("article");
     card.className = "command-card";
     card.innerHTML = `
@@ -61,13 +54,13 @@ function renderCommands() {
         <span class="command-cat">${cmd.category}</span>
         <p class="command-desc">${cmd.desc}</p>
       </div>
-      <button type="button" class="copy-btn" data-cmd="${cmd.name}">Copiar</button>
+      <button type="button" class="copy-btn" data-cmd="${firstCommand}">Copiar</button>
     `;
 
     const copyBtn = card.querySelector(".copy-btn");
     copyBtn.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(cmd.name);
+        await navigator.clipboard.writeText(firstCommand);
         copyBtn.textContent = "¡Copiado!";
         setTimeout(() => {
           copyBtn.textContent = "Copiar";
@@ -81,7 +74,17 @@ function renderCommands() {
   });
 }
 
-searchInput.addEventListener("input", renderCommands);
+async function initCommands() {
+  try {
+    const res = await fetch("./commands.json");
+    if (!res.ok) throw new Error("No se pudo cargar commands.json");
+    commands = await res.json();
+    renderFilters();
+    renderCommands();
+  } catch {
+    commandsGrid.innerHTML = `<p class="muted">No se pudo cargar la lista de comandos (recuerda abrir la web desde GitHub Pages o un servidor local).</p>`;
+  }
+}
 
-renderFilters();
-renderCommands();
+searchInput.addEventListener("input", renderCommands);
+initCommands();
